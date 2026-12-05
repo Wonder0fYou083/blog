@@ -25,7 +25,6 @@ writeFileSync(
 title: ${JSON.stringify(title)}
 description: One sentence that says what the reader will learn.
 date: ${today}
-tags: []
 draft: true
 ---
 

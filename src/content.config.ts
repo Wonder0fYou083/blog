@@ -10,7 +10,6 @@ const posts = defineCollection({
 		description: z.string(),
 		date: z.coerce.date(),
 		updated: z.coerce.date().optional(),
-		tags: z.array(z.string()).default([]),
 		/** Drafts show up in `npm run dev` but are left out of the build. */
 		draft: z.boolean().default(false),
 		/** Hide the table of contents for short posts. */

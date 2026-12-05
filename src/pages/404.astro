@@ -17,7 +17,6 @@ const recent = (await getPosts()).slice(0, 3);
 		<p class="cmdline"><Prompt links={false} cmd="ls" /></p>
 		<p class="ls-out">
 			<a href={url('/posts/')}>posts/</a>
-			<a href={url('/tags/')}>tags/</a>
 			<a href={url('/about/')}>about.md</a>
 			<a href={url('/')}>~</a>
 		</p>

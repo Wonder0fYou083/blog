@@ -3,16 +3,16 @@
 A fast, static, terminal-style blog for technical writing. Astro 7, Markdown, zero client frameworks.
 
 ```
-guest@yourname:~/posts$ cat hello-world.md
+guest@botkw:~$ ls posts/
 ```
 
 - Every page is a shell prompt; the path in the prompt is a clickable breadcrumb
-- A real command line: press `:` and type `ls`, `cd tags/c`, `grep cache`, `theme amber`
+- A real command line: press `:` and type `ls`, `cd posts`, `grep cache`, `theme amber`
 - Four colour themes (phosphor, amber, ice, paper), saved per visitor; follows the OS light/dark setting on first visit
 - Syntax highlighting at build time, with file titles, copy buttons and diff tints
 - KaTeX math, GitHub-style callouts, footnotes, tables, task lists
 - `tree`-style table of contents that tracks where you are
-- vim keys: `j`/`k`, `gg`/`G`, `g h|p|t|a`, `/` to grep, `?` for help
+- vim keys: `j`/`k`, `gg`/`G`, `g h|p|a`, `/` to grep, `?` for help
 - RSS, sitemap, canonical URLs, a 404 that says `No such file or directory`
 - Works without JavaScript: the shell, copy buttons and keys are layered on top of plain links
 
@@ -30,7 +30,7 @@ Open http://localhost:4321/blog/.
 1. **`src/config.ts`**: your handle (drawn as the big banner), name, bio, links, and where the site is deployed (`url`, `base`).
 2. **`src/pages/about.md`**: your about page, plain Markdown.
 3. **`public/favicon.svg`**: the tab icon.
-4. Delete the three sample posts in `src/content/posts/` once you've read `hello-world.md`, which documents every Markdown feature.
+4. **`src/content/posts/`**: your posts, one Markdown file each (see below).
 
 ## Writing a post
 
@@ -46,7 +46,6 @@ title: 'Why my cache misses'
 description: One sentence. Shown under the title, in lists, RSS and grep.
 date: 2026-12-05
 updated: 2026-12-09      # optional
-tags: [performance, c]   # optional
 draft: true              # visible in `npm run dev`, left out of the build
 toc: false               # optional: hide the table of contents
 ---
@@ -77,11 +76,10 @@ Images go in `public/images/` and are linked as `/images/name.png`.
 
 | Command | Does |
 | :-- | :-- |
-| `ls [-l] [path]` | list `posts/`, `tags/`, a tag, or `~` |
-| `cd <dir>` | go to `~`, `posts`, `tags`, `tags/<tag>`, `..` |
+| `ls [-l] [path]` | list `posts/` or `~` |
+| `cd <dir>` | go to `~`, `posts`, `..` |
 | `cat <post>` | open a post (also `open`, `less`, `vim`) |
 | `grep <text>` | search every line of every post; results jump to the match |
-| `tags` | list tags with counts |
 | `theme [name]` | list or switch themes |
 | `crt` | scanlines and phosphor glow |
 | `whoami`, `history`, `clear`, `exit` | what you'd expect |
@@ -126,7 +124,7 @@ npm run build && npm run preview   # then open http://localhost:4321/blog/
 src/
   config.ts              ← your details
   content/posts/*.md     ← your posts
-  pages/                 ← routes: home, posts, tags, about, 404, rss, fs.json, search.json
+  pages/                 ← routes: home, posts, about, 404, rss, fs.json, search.json
   layouts/               ← Base (prompt, status line, shell), Page (Markdown pages)
   components/            ← Prompt, PostList, Toc, Head
   lib/markdown.mjs       ← code frames, callouts, table wrappers (build time)

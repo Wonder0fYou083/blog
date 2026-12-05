@@ -4,12 +4,11 @@ import Prompt from '../components/Prompt.astro';
 import { SITE } from '../config';
 import Base from '../layouts/Base.astro';
 import { bannerSvg } from '../lib/banner';
-import { getPosts, tagCounts, tagUrl } from '../lib/posts';
+import { getPosts } from '../lib/posts';
 import { url } from '../lib/url';
 
 const posts = await getPosts();
 const recent = posts.slice(0, SITE.homePosts);
-const tags = tagCounts(posts);
 
 // The banner is drawn at build time from SITE.handle: no runtime cost, no font seams.
 const banner = bannerSvg(SITE.handle);
@@ -44,30 +43,10 @@ const shown = (href: string) => href.replace(/^mailto:/, '').replace(/^https?:\/
 			<span aria-hidden="true"><Prompt links={false} cmd="ls -lt posts/ | head" /></span>
 		</h2>
 		<p class="ls-total">total {posts.length}</p>
-		<PostList posts={recent} />
+		{posts.length > 0 ? <PostList posts={recent} /> : <p class="empty">Nothing here yet. The first post is on its way.</p>}
 		{posts.length > recent.length && <a class="more" href={url('/posts/')}>cd posts/ &nbsp;# all {posts.length} posts</a>}
 	</section>
 
-	{
-		tags.length > 0 && (
-			<section class="block boot-4" aria-labelledby="tags-title">
-				<h2 class="cmdline" id="tags-title">
-					<span class="sr-only">Topics</span>
-					<span aria-hidden="true">
-						<Prompt links={false} cmd="ls tags/" />
-					</span>
-				</h2>
-				<ul class="tag-grid">
-					{tags.map(([t, n]) => (
-						<li>
-							<a href={tagUrl(t)}>{t}/</a>
-							<span class="dim">{n}</span>
-						</li>
-					))}
-				</ul>
-			</section>
-		)
-	}
 </Base>
 
 <style>
@@ -128,33 +107,6 @@ const shown = (href: string) => href.replace(/^mailto:/, '').replace(/^https?:\/
 		}
 	}
 
-	.tag-grid {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(18ch, 1fr));
-		gap: 0.35rem 2.5ch;
-	}
-	.tag-grid li {
-		display: flex;
-		gap: 1.5ch;
-		padding: 0.25rem 1ch;
-		margin-inline: -1ch;
-		transition: background-color 120ms;
-	}
-	.tag-grid li:hover {
-		background: var(--bg-2);
-	}
-	.tag-grid a {
-		color: var(--blue);
-		text-decoration: none;
-		font-weight: 600;
-	}
-	.tag-grid a:hover {
-		color: var(--accent);
-	}
-
 	/* Boot: first visit per session only, and only with motion allowed (see Head.astro). */
 	:global(html.booting) .boot-1 :global(.typed) {
 		display: inline-block;
@@ -173,9 +125,6 @@ const shown = (href: string) => href.replace(/^mailto:/, '').replace(/^https?:\/
 	}
 	:global(html.booting) .boot-4 {
 		animation-delay: 1.12s;
-	}
-	:global(html.booting) .boot-4 + .boot-4 {
-		animation-delay: 1.2s;
 	}
 	@keyframes type {
 		from {

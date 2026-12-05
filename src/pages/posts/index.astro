@@ -1,7 +1,7 @@
 ---
 import PostList from '../../components/PostList.astro';
 import Base from '../../layouts/Base.astro';
-import { getPosts, tagCounts, tagUrl } from '../../lib/posts';
+import { getPosts } from '../../lib/posts';
 
 const posts = await getPosts();
 const years = new Map<number, typeof posts>();
@@ -9,25 +9,14 @@ for (const p of posts) {
 	const y = p.data.date.getUTCFullYear();
 	years.set(y, [...(years.get(y) ?? []), p]);
 }
-const tags = tagCounts(posts);
 ---
 
 <Base title="Posts" description={`Every post, newest first. ${posts.length} in total.`} cwd="posts" cmd="ls -lt">
 	<header class="index-head">
 		<h1 class="page-title">Posts</h1>
-		<p class="page-lede">{posts.length} posts, newest first.</p>
-		{
-			tags.length > 0 && (
-				<p class="tags filter">
-					<span class="dim">filter:</span>
-					{tags.map(([t]) => (
-						<a class="tag" href={tagUrl(t)}>
-							{t}
-						</a>
-					))}
-				</p>
-			)
-		}
+		<p class="page-lede">
+			{posts.length > 0 ? `${posts.length} post${posts.length === 1 ? '' : 's'}, newest first.` : 'Nothing here yet. The first post is on its way.'}
+		</p>
 	</header>
 
 	{
@@ -45,10 +34,6 @@ const tags = tagCounts(posts);
 <style>
 	.index-head {
 		margin-bottom: clamp(2.5rem, 2rem + 2vw, 4rem);
-	}
-	.filter {
-		margin-top: 1.25rem;
-		font-size: 0.9em;
 	}
 	.year + .year {
 		margin-top: 3.5rem;

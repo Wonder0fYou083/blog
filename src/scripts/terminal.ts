@@ -2,7 +2,6 @@
 //
 //   ~/
 //   ├── posts/<slug>.md
-//   ├── tags/<tag>/<slug>.md
 //   ├── about.md
 //   └── rss.xml
 //
@@ -22,9 +21,8 @@ import {
 	toggleCrt,
 } from './ui';
 
-type FsPost = { id: string; title: string; date: string; tags: string[]; description: string };
-type FsTag = { name: string; slug: string; count: number };
-type FsData = { posts: FsPost[]; tags: FsTag[] };
+type FsPost = { id: string; title: string; date: string; description: string };
+type FsData = { posts: FsPost[] };
 type SearchDoc = { id: string; title: string; lines: string[] };
 type FsNode = { kind: 'dir' | 'file'; name: string; path: string; href: string; title?: string; date?: string };
 
@@ -140,14 +138,6 @@ function lookup(segs: string[]): FsNode | null {
 		const p = !c && fs.posts.find((p) => p.id === stripMd(b));
 		return p ? postNode(p, 'posts') : null;
 	}
-	if (a === 'tags') {
-		if (!b) return { kind: 'dir', name: 'tags', path: 'tags', href: '/tags/' };
-		const t = fs.tags.find((t) => t.slug === b.toLowerCase() || t.name.toLowerCase() === b.toLowerCase());
-		if (!t) return null;
-		if (!c) return { kind: 'dir', name: t.slug, path: `tags/${t.slug}`, href: `/tags/${t.slug}/` };
-		const p = fs.posts.find((p) => p.id === stripMd(c) && p.tags.includes(t.name));
-		return p ? postNode(p, `tags/${t.slug}`) : null;
-	}
 	if (!b && (a === 'about.md' || a === 'about')) return { kind: 'file', name: 'about.md', path: 'about.md', href: '/about/' };
 	if (!b && a === 'rss.xml') return { kind: 'file', name: 'rss.xml', path: 'rss.xml', href: '/rss.xml' };
 	// Convenience: a bare post slug works from anywhere.
@@ -163,15 +153,11 @@ function children(node: FsNode): FsNode[] {
 	if (node.path === '')
 		return [
 			{ kind: 'dir', name: 'posts', path: 'posts', href: '/posts/' },
-			{ kind: 'dir', name: 'tags', path: 'tags', href: '/tags/' },
 			{ kind: 'file', name: 'about.md', path: 'about.md', href: '/about/' },
 			{ kind: 'file', name: 'rss.xml', path: 'rss.xml', href: '/rss.xml' },
 		];
 	if (node.path === 'posts') return fs.posts.map((p) => postNode(p, 'posts'));
-	if (node.path === 'tags')
-		return fs.tags.map((t) => ({ kind: 'dir', name: t.slug, path: `tags/${t.slug}`, href: `/tags/${t.slug}/`, title: `${t.count}` }));
-	const t = fs.tags.find((t) => `tags/${t.slug}` === node.path);
-	return t ? fs.posts.filter((p) => p.tags.includes(t.name)).map((p) => postNode(p, node.path)) : [];
+	return [];
 }
 
 /* ── navigation keeps the shell open across pages ──────────── */
@@ -215,7 +201,7 @@ const COMMANDS: Record<string, Cmd> = {
 				['j k', 'next / previous post, or scroll'],
 				['enter', 'open the selected post'],
 				['gg G', 'top / bottom'],
-				['g h|p|t|a', 'go home / posts / tags / about'],
+				['g h|p|a', 'go home / posts / about'],
 				['t', 'next theme'],
 				['esc', 'close'],
 			];
@@ -224,7 +210,7 @@ const COMMANDS: Record<string, Cmd> = {
 	},
 	ls: {
 		usage: 'ls [-l] [path]',
-		help: 'list posts, tags and files',
+		help: 'list posts and files',
 		run(args) {
 			const long = flags(args).includes('l');
 			const targets = operands(args);
@@ -253,7 +239,7 @@ const COMMANDS: Record<string, Cmd> = {
 	},
 	cd: {
 		usage: 'cd <dir>',
-		help: 'go to ~, posts, tags or tags/<tag>',
+		help: 'go to ~ or posts',
 		run(args) {
 			const target = operands(args)[0] ?? '~';
 			const node = lookup(resolve(target));
@@ -293,16 +279,6 @@ const COMMANDS: Record<string, Cmd> = {
 			}
 			if (!hits) return error(`grep: no matches for "${pattern}"`);
 			print(span(`${hits} match${hits === 1 ? '' : 'es'} in ${files} post${files === 1 ? '' : 's'}${hits > MAX ? ` (showing ${MAX})` : ''}`, 'dim'));
-		},
-	},
-	tags: {
-		usage: 'tags',
-		help: 'list every tag',
-		run() {
-			if (!fs?.tags.length) return print(span('(no tags)', 'dim'));
-			const row = el('span', 'cols');
-			for (const t of fs.tags) row.append(el('span', undefined, link(`${t.slug}/`, `/tags/${t.slug}/`, 'dir'), span(` ${t.count}`, 'dim')));
-			print(row);
 		},
 	},
 	pwd: { help: 'print the current directory', run: () => void print(display(CWD)) },
@@ -594,7 +570,7 @@ export function initTerminal() {
 
 function initKeys() {
 	let gAt = 0;
-	const jump: Record<string, string> = { h: '/', p: '/posts/', t: '/tags/', a: '/about/' };
+	const jump: Record<string, string> = { h: '/', p: '/posts/', a: '/about/' };
 
 	addEventListener('keydown', (e) => {
 		if (e.defaultPrevented || e.isComposing) return;
