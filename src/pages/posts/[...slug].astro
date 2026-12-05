@@ -1,0 +1,207 @@
+---
+import 'katex/dist/katex.min.css';
+import '../../styles/prose.css';
+import { render } from 'astro:content';
+import Toc from '../../components/Toc.astro';
+import Base from '../../layouts/Base.astro';
+import { getPosts, isoDate, postUrl, readingTime, tagUrl, wordCount, type Post } from '../../lib/posts';
+
+export async function getStaticPaths() {
+	const posts = await getPosts();
+	return posts.map((post, i) => ({
+		params: { slug: post.id },
+		// posts are newest first: the next one in the array is older
+		props: { post, newer: posts[i - 1], older: posts[i + 1] },
+	}));
+}
+
+interface Props {
+	post: Post;
+	newer?: Post;
+	older?: Post;
+}
+
+const { post, newer, older } = Astro.props;
+const { Content, headings } = await render(post);
+const { title, description, date, updated, tags, toc, draft } = post.data;
+const words = wordCount(post.body);
+const showToc = toc && headings.filter((h) => (h.depth === 2 || h.depth === 3) && h.slug !== 'footnote-label').length >= 2;
+---
+
+<Base
+	title={title}
+	description={description}
+	type="article"
+	published={date}
+	cwd="posts"
+	cmd={`cat ${post.id}.md`}
+	file={`~/posts/${post.id}.md`}
+>
+	<article class:list={['post', { 'has-toc': showToc }]}>
+		<header class="post-head">
+			{draft && <p class="draft">-- DRAFT: not included in the build --</p>}
+			<h1 class="page-title">{title}</h1>
+			<p class="page-lede">{description}</p>
+			<p class="post-meta">
+				<time datetime={date.toISOString()}>{isoDate(date)}</time>
+				{
+					updated && (
+						<span>
+							<span class="dim">updated</span> <time datetime={updated.toISOString()}>{isoDate(updated)}</time>
+						</span>
+					)
+				}
+				<span>{readingTime(post.body)} min read</span>
+				<span>{words.toLocaleString('en-US')} words</span>
+				{
+					tags.length > 0 && (
+						<span class="tags">
+							{tags.map((t) => (
+								<a class="tag" href={tagUrl(t)}>
+									{t}
+								</a>
+							))}
+						</span>
+					)
+				}
+			</p>
+		</header>
+
+		{showToc && <Toc headings={headings} />}
+
+		<div class="prose">
+			<Content />
+		</div>
+
+		<footer class="post-foot">
+			<p class="eof" aria-hidden="true">-- EOF --</p>
+			<nav class="post-nav" aria-label="More posts">
+				{
+					older ? (
+						<a href={postUrl(older)} rel="prev">
+							<span class="dim">older</span>
+							<span class="t">{older.data.title}</span>
+						</a>
+					) : (
+						<span />
+					)
+				}
+				{
+					newer && (
+						<a href={postUrl(newer)} rel="next" class="next">
+							<span class="dim">newer</span>
+							<span class="t">{newer.data.title}</span>
+						</a>
+					)
+				}
+			</nav>
+		</footer>
+	</article>
+</Base>
+
+<style>
+	.post {
+		display: grid;
+		grid-template-columns: minmax(0, var(--measure));
+		justify-content: center;
+	}
+	.post-head {
+		margin-bottom: clamp(2rem, 1.5rem + 2vw, 3.25rem);
+	}
+	.draft {
+		color: var(--accent-2);
+		margin: 0 0 1rem;
+	}
+	.post-meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 3ch;
+		margin: 1.25rem 0 0;
+		color: var(--fg-dim);
+		font-size: 0.875em;
+	}
+	.post :global(.toc) {
+		margin-bottom: 2.5rem;
+		padding: 1rem 1.25rem;
+		background: var(--bg-2);
+	}
+
+	@media (min-width: 75rem) {
+		.post.has-toc {
+			grid-template-columns: minmax(0, var(--measure)) minmax(0, 26ch);
+			column-gap: clamp(3rem, 6vw, 6rem);
+		}
+		.post.has-toc .post-head,
+		.post.has-toc .prose,
+		.post.has-toc .post-foot {
+			grid-column: 1;
+		}
+		.post.has-toc :global(.toc) {
+			grid-column: 2;
+			grid-row: 1 / span 3;
+			align-self: start;
+			position: sticky;
+			top: 1.5rem;
+			max-height: calc(100dvh - var(--status-h) - 3rem);
+			overflow-y: auto;
+			margin: 0;
+			padding: 0;
+			background: none;
+		}
+	}
+
+	.post-foot {
+		margin-top: 4rem;
+	}
+	.eof {
+		color: var(--fg-dim);
+		margin: 0 0 2.5rem;
+	}
+	.post-nav {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 1.5rem;
+	}
+	.post-nav a {
+		display: flex;
+		flex-direction: column;
+		gap: 0.2rem;
+		padding: 1rem 1.25rem;
+		background: var(--bg-2);
+		text-decoration: none;
+		transition: background-color 120ms;
+	}
+	.post-nav a:hover {
+		background: var(--bg-3);
+	}
+	.post-nav a:hover .t {
+		text-decoration: underline;
+		text-underline-offset: 0.25em;
+	}
+	.post-nav .dim::before {
+		content: '<- ';
+	}
+	.post-nav .next {
+		text-align: right;
+		grid-column: 2;
+	}
+	.post-nav .next .dim::before {
+		content: '';
+	}
+	.post-nav .next .dim::after {
+		content: ' ->';
+	}
+	.post-nav .t {
+		color: var(--heading);
+		font-weight: 650;
+		text-wrap: pretty;
+	}
+	@media (max-width: 40rem) {
+		.post-nav {
+			grid-template-columns: 1fr;
+		}
+		.post-nav .next {
+			grid-column: 1;
+		}
+	}
+</style>

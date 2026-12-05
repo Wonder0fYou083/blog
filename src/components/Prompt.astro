@@ -1,0 +1,29 @@
+---
+// guest@yourname:~/posts$ cat hello.md
+// Every path segment is a link, so the prompt doubles as a breadcrumb.
+import { SITE } from '../config';
+import { url } from '../lib/url';
+
+interface Props {
+	/** Directory relative to ~, e.g. "posts" or "tags/c". */
+	cwd?: string;
+	/** The command shown after the $. */
+	cmd?: string;
+	/** Link the path segments (top bar) or render plain text (inline headings). */
+	links?: boolean;
+}
+
+const { cwd = '', cmd = '', links = true } = Astro.props;
+const parts = cwd.split('/').filter(Boolean);
+const crumbs = parts.map((name, i) => ({ name, href: url('/' + parts.slice(0, i + 1).join('/') + '/') }));
+---
+
+<span class="user">{SITE.visitor}@{SITE.handle}</span><span class="dim">:</span><span class="path"
+	>{links ? <a href={url('/')} aria-label="home">~</a> : '~'}{
+		crumbs.map((c) => (
+			<>
+				/{links ? <a href={c.href}>{c.name}</a> : c.name}
+			</>
+		))
+	}</span
+><span class="dim">$</span>{cmd && <> <span class="cmd typed">{cmd}</span></>}

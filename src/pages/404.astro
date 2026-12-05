@@ -1,0 +1,65 @@
+---
+import PostList from '../components/PostList.astro';
+import Prompt from '../components/Prompt.astro';
+import Base from '../layouts/Base.astro';
+import { getPosts } from '../lib/posts';
+import { url } from '../lib/url';
+
+const recent = (await getPosts()).slice(0, 3);
+---
+
+<Base title="404" description="No such file or directory." cmd="cd ???" file="~/404">
+	<section class="nf">
+		<h1 class="page-title">404: no such file or directory</h1>
+		<p class="err">
+			bash: cd: <span id="missing-path">that page</span>: No such file or directory
+		</p>
+		<p class="cmdline"><Prompt links={false} cmd="ls" /></p>
+		<p class="ls-out">
+			<a href={url('/posts/')}>posts/</a>
+			<a href={url('/tags/')}>tags/</a>
+			<a href={url('/about/')}>about.md</a>
+			<a href={url('/')}>~</a>
+		</p>
+
+		{
+			recent.length > 0 && (
+				<>
+					<h2 class="cmdline">
+						<span class="sr-only">Recent posts</span>
+						<span aria-hidden="true">
+							<Prompt links={false} cmd="ls -lt posts/ | head -3" />
+						</span>
+					</h2>
+					<PostList posts={recent} />
+				</>
+			)
+		}
+	</section>
+</Base>
+
+<style>
+	.nf {
+		max-width: 52rem;
+	}
+	.err {
+		color: var(--red);
+		margin: 0 0 3rem;
+		overflow-wrap: anywhere;
+	}
+	.ls-out {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 3ch;
+		margin: 0 0 3.5rem;
+	}
+	.ls-out a {
+		color: var(--blue);
+		text-decoration: none;
+		font-weight: 600;
+	}
+	.ls-out a:hover {
+		background: var(--accent);
+		color: var(--on-accent);
+	}
+</style>

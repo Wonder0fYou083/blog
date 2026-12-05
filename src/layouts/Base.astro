@@ -1,0 +1,100 @@
+---
+import Head from '../components/Head.astro';
+import Prompt from '../components/Prompt.astro';
+import { SITE } from '../config';
+import { url } from '../lib/url';
+
+interface Props {
+	title?: string;
+	description?: string;
+	type?: 'website' | 'article';
+	published?: Date;
+	/** Directory shown in the prompt, relative to ~ */
+	cwd?: string;
+	/** Command shown in the prompt */
+	cmd?: string;
+	/** File name shown in the status line */
+	file?: string;
+	/** Run the short boot animation (home page, once per session). */
+	boot?: boolean;
+}
+
+const { title, description, type, published, cwd = '', cmd = '', file, boot = false } = Astro.props;
+const here = Astro.url.pathname;
+const nav = [
+	{ href: url('/posts/'), label: 'posts' },
+	{ href: url('/tags/'), label: 'tags' },
+	{ href: url('/about/'), label: 'about' },
+	{ href: url('/rss.xml'), label: 'rss' },
+];
+const statusFile = file ?? (cwd ? `~/${cwd}/` : '~/');
+const year = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang="en" data-theme="phosphor" data-cwd={cwd} data-boot={boot ? '' : undefined}>
+	<head>
+		<Head title={title} description={description} type={type} published={published} />
+		<slot name="head" />
+	</head>
+	<body>
+		<a class="skip" href="#main">skip to content</a>
+
+		<header class="wrap topbar">
+			<p class="ps1"><Prompt cwd={cwd} cmd={cmd} /><span class="cursor" aria-hidden="true"></span></p>
+			<nav class="nav" aria-label="Main">
+				{
+					nav.map((n) => (
+						<a href={n.href} aria-current={here.startsWith(n.href) ? 'page' : undefined}>
+							{n.label}
+						</a>
+					))
+				}
+			</nav>
+		</header>
+
+		<main id="main" class="wrap">
+			<slot />
+		</main>
+
+		<footer class="wrap site-foot">
+			<span>&copy; {year} {SITE.author} &middot; <a href={url('/rss.xml')}>rss</a> &middot; <a href={url('/sitemap-index.xml')}>sitemap</a></span>
+			<span class="js-only" hidden>press <kbd>:</kbd> for a shell, <kbd>?</kbd> for help</span>
+		</footer>
+
+		<section class="term" id="term" aria-label="Command line" hidden>
+			<div class="term-out" id="term-out" role="log" aria-live="polite"></div>
+			<form class="term-form" id="term-form" autocomplete="off">
+				<label class="ps1" for="term-in"><Prompt cwd={cwd} links={false} /></label>
+				<input
+					class="term-in"
+					id="term-in"
+					name="cmd"
+					type="text"
+					spellcheck="false"
+					autocapitalize="off"
+					autocorrect="off"
+					enterkeyhint="go"
+					placeholder="type help"
+				/>
+			</form>
+		</section>
+
+		<div class="status" id="status">
+			<span class="mode" id="mode">NORMAL</span>
+			<span class="file">{statusFile}</span>
+			<span class="spacer"></span>
+			<span class="hint js-only" hidden><kbd>:</kbd> cmd &nbsp;<kbd>/</kbd> grep &nbsp;<kbd>?</kbd> help</span>
+			<button class="open-term js-only" id="open-term" type="button" hidden aria-label="Open command line" aria-controls="term">
+				&gt;_
+			</button>
+			<button class="seg js-only" id="theme-btn" type="button" hidden aria-label="Switch colour theme">theme</button>
+			<span class="seg" id="pos" aria-hidden="true">All</span>
+			<span class="clock js-only" id="clock" hidden aria-hidden="true"></span>
+		</div>
+
+		<script>
+			import '../scripts/main.ts';
+		</script>
+	</body>
+</html>

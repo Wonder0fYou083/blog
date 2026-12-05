@@ -1,0 +1,127 @@
+---
+// The table of contents, drawn as `tree` output.
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+	headings: MarkdownHeading[];
+}
+
+const items = Astro.props.headings.filter((h) => (h.depth === 2 || h.depth === 3) && h.slug !== 'footnote-label');
+
+// Is item i the last of its siblings? (no later item at the same depth before the parent closes)
+const isLast = (i: number) => {
+	for (let j = i + 1; j < items.length; j++) {
+		if (items[j].depth < items[i].depth) return true;
+		if (items[j].depth === items[i].depth) return false;
+	}
+	return true;
+};
+let parentLast = false;
+const rows = items.map((h, i) => {
+	const last = isLast(i);
+	let prefix: string;
+	if (h.depth === 2) {
+		parentLast = last;
+		prefix = last ? '└── ' : '├── ';
+	} else {
+		prefix = (parentLast ? '    ' : '│   ') + (last ? '└── ' : '├── ');
+	}
+	return { ...h, prefix };
+});
+const sections = items.filter((h) => h.depth === 2).length;
+const subs = items.length - sections;
+---
+
+{
+	items.length >= 2 && (
+		<nav class="toc" aria-label="On this page">
+			<details open>
+				<summary>
+					<span class="dim">$</span> tree <span class="dim">--headings</span>
+				</summary>
+				<ul class="tree">
+					<li class="dim" aria-hidden="true">
+						.
+					</li>
+					{rows.map((r) => (
+						<li>
+							<span class="branch" aria-hidden="true">
+								{r.prefix}
+							</span>
+							<a href={`#${r.slug}`}>{r.text}</a>
+						</li>
+					))}
+				</ul>
+				<p class="tree-count dim">
+					{sections} section{sections === 1 ? '' : 's'}
+					{subs > 0 && `, ${subs} subsection${subs === 1 ? '' : 's'}`}
+				</p>
+			</details>
+		</nav>
+	)
+}
+
+<style>
+	.toc {
+		font-size: 0.875em;
+		line-height: 1.55;
+	}
+	summary {
+		cursor: pointer;
+		list-style: none;
+		color: var(--fg);
+	}
+	details[open] summary {
+		margin-bottom: 0.6rem;
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	summary::after {
+		content: ' [+]';
+		color: var(--fg-dim);
+	}
+	details[open] summary::after {
+		content: ' [-]';
+	}
+	.tree {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.tree li {
+		display: flex;
+		white-space: pre;
+	}
+	.branch {
+		color: var(--fg-dim);
+		opacity: 0.6;
+		flex: none;
+	}
+	.tree a {
+		white-space: normal;
+		color: var(--fg-dim);
+		text-decoration: none;
+		padding: 0.08rem 0.5ch;
+		transition: color 120ms, background-color 120ms;
+	}
+	.tree a:hover {
+		color: var(--fg);
+		background: var(--bg-2);
+	}
+	.tree a:global(.is-active) {
+		color: var(--on-accent);
+		background: var(--accent);
+	}
+	.tree-count {
+		margin: 0.6rem 0 0;
+	}
+	@media (min-width: 75rem) {
+		summary {
+			pointer-events: none;
+		}
+		summary::after {
+			content: none;
+		}
+	}
+</style>

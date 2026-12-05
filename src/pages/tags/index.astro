@@ -1,0 +1,107 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getPosts, isoDate, postUrl, tagCounts, tagUrl } from '../../lib/posts';
+
+const posts = await getPosts();
+const tags = tagCounts(posts).map(([tag, count]) => ({
+	tag,
+	count,
+	latest: posts.filter((p) => p.data.tags.includes(tag)).slice(0, 3),
+}));
+---
+
+<Base title="Tags" description={`Posts by topic. ${tags.length} tags.`} cwd="tags" cmd="ls -l">
+	<header class="index-head">
+		<h1 class="page-title">Tags</h1>
+		<p class="page-lede">{tags.length} topics, most written about first.</p>
+	</header>
+
+	<ul class="tag-list">
+		{
+			tags.map(({ tag, count, latest }) => (
+				<li>
+					<h2 class="tag-name">
+						<span class="dim perm" aria-hidden="true">
+							drwxr-xr-x
+						</span>
+						<a href={tagUrl(tag)}>{tag}/</a>
+						<span class="dim">
+							{count} post{count === 1 ? '' : 's'}
+						</span>
+					</h2>
+					<ul class="tag-posts">
+						{latest.map((p) => (
+							<li>
+								<span class="dim">{isoDate(p.data.date)}</span>
+								<a href={postUrl(p)}>{p.data.title}</a>
+							</li>
+						))}
+					</ul>
+				</li>
+			))
+		}
+	</ul>
+</Base>
+
+<style>
+	.index-head {
+		margin-bottom: clamp(2.5rem, 2rem + 2vw, 4rem);
+	}
+	.tag-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
+		gap: 2.5rem 4rem;
+	}
+	.tag-name {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 2ch;
+		align-items: baseline;
+		font-size: 1.0625em;
+		margin: 0 0 0.5rem;
+	}
+	.tag-name a {
+		color: var(--heading);
+		text-decoration: none;
+	}
+	.tag-name a:hover {
+		background: var(--accent);
+		color: var(--on-accent);
+	}
+	.tag-name .dim {
+		font-weight: 400;
+		font-size: 0.875em;
+	}
+	.tag-posts {
+		list-style: none;
+		margin: 0;
+		padding: 0 0 0 2ch;
+	}
+	.tag-posts li {
+		display: grid;
+		grid-template-columns: 11ch 1fr;
+		gap: 2ch;
+		padding-block: 0.15rem;
+	}
+	.tag-posts a {
+		text-decoration: none;
+	}
+	.tag-posts a:hover {
+		color: var(--accent);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	@media (max-width: 40rem) {
+		.perm {
+			display: none;
+		}
+		.tag-posts li {
+			grid-template-columns: 1fr;
+			gap: 0;
+			padding-block: 0.35rem;
+		}
+	}
+</style>

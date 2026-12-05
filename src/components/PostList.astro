@@ -1,0 +1,44 @@
+---
+import { isoDate, postUrl, readingTime, tagUrl, type Post } from '../lib/posts';
+
+interface Props {
+	posts: Post[];
+	/** Heading level of each title, so the outline stays correct on every page. */
+	level?: 'h2' | 'h3';
+}
+
+const { posts, level = 'h3' } = Astro.props;
+const H = level;
+---
+
+<ol class="ls" data-ls>
+	{
+		posts.map((post) => (
+			<li class="ls-row">
+				<time class="ls-date" datetime={post.data.date.toISOString()}>
+					{isoDate(post.data.date)}
+				</time>
+				<div class="ls-main">
+					<H class="ls-h">
+						<a class="ls-title" href={postUrl(post)}>
+							{post.data.title}
+						</a>
+					</H>
+					<p class="ls-desc">{post.data.description}</p>
+					{post.data.tags.length > 0 && (
+						<div class="tags">
+							{post.data.tags.map((t) => (
+								<a class="tag" href={tagUrl(t)}>
+									{t}
+								</a>
+							))}
+						</div>
+					)}
+				</div>
+				<span class="ls-time">
+					{readingTime(post.body)} min
+				</span>
+			</li>
+		))
+	}
+</ol>
