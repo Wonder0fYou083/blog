@@ -23,6 +23,7 @@ export const SITE = {
 	links: [
 		// { label: 'github', href: 'https://github.com/<you>' },
 		// { label: 'email', href: 'mailto:<you>@example.com' },
+		{ label: 'website', href: 'https://wonder0fyou083.github.io/' },
 		{ label: 'rss', href: '/rss.xml' },
 	],
 	/** How many posts the home page lists. */
